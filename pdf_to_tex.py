@@ -14,8 +14,7 @@ Usage:
 Known limitations:
   - Table recognition is out of scope (placeholder only)
   - Picture/Figure regions emit a placeholder
-  - Multi-column reading order uses a basic position-based sort
-    (column-aware sorting planned for Iteration 3)
+  - Cross-page dangling line detection uses heuristics (may miss or over-merge)
 """
 
 import gc
@@ -42,6 +41,7 @@ from pipeline_helpers import (
 )
 from reading_order import sort_by_reading_order
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
+from cross_page import merge_across_pages
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -146,12 +146,13 @@ def _bbox_contains(outer, inner):
     return ox1 <= ix1 and oy1 <= iy1 and ox2 >= ix2 and oy2 >= iy2
 
 
-def build_tex(pages_content: list[str], stem: str) -> str:
+def build_tex(segments: list[str], stem: str) -> str:
     lines = [
         r"\documentclass{article}",
-        r"\usepackage{amsmath,amssymb,amsfonts}",
         r"\usepackage[utf8]{inputenc}",
         r"\usepackage[T1]{fontenc}",
+        r"\usepackage{amsmath,amssymb,amsfonts}",
+        r"\usepackage{enumitem}",
         r"",
         r"\begin{document}",
         r"",
@@ -159,10 +160,9 @@ def build_tex(pages_content: list[str], stem: str) -> str:
         r"\maketitle",
         r"",
     ]
-    for i, content in enumerate(pages_content, 1):
-        lines.append(f"\\section*{{Halaman {i}}}")
-        lines.append(content if content.strip() else r"\textit{(kosong)}")
-        lines.append(r"\clearpage")
+    for content in segments:
+        if content.strip():
+            lines.append(content)
         lines.append("")
     lines.append(r"\end{document}")
     return "\n".join(lines)
@@ -228,6 +228,7 @@ def main(pdf_path: str, out_path: str | None = None):
             print(f"  Chunk {i // page_batch + 1}/{(len(images) + page_batch - 1) // page_batch} done")
 
     pages_content = []
+    raw_pages = []
     for page_idx, (image, layout, rec) in enumerate(
         zip(images, layout_results, rec_results), 1
     ):
@@ -256,18 +257,25 @@ def main(pdf_path: str, out_path: str | None = None):
             image.size[0],
         )
         pages_content.append(content)
+        raw_lines = [line.text.strip() for line in rec.text_lines if line.text.strip()]
+        raw_pages.append(raw_lines)
 
     del rec_predictor
     del foundation
     gc.collect()
     torch.cuda.empty_cache()
 
-    # ── Phase 4: Assembly ────────────────────────────────────────────
-    print("Phase 4: Building .tex document...")
-    tex = build_tex(pages_content, stem)
+    # ── Phase 4: Cross-page continuity ────────────────────────────────
+    print(f"Phase 4: Cross-page merge ({len(pages_content)} segments)...")
+    merged = merge_across_pages(pages_content, raw_pages)
+    print(f"  → {len(merged)} segment(s) after merge")
+
+    # ── Phase 5: Assembly ─────────────────────────────────────────────
+    print("Phase 5: Building .tex document...")
+    tex = build_tex(merged, stem)
     out_path.write_text(tex, encoding="utf-8")
     save_phase_json(
-        {"output_path": str(out_path), "pages": len(pages_content)},
+        {"output_path": str(out_path), "pages": len(pages_content), "segments": len(merged)},
         output_dir / "metadata.json",
     )
     print(f"Saved to {out_path}")

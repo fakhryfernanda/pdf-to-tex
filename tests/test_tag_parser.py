@@ -1,57 +1,77 @@
-from tag_parser import strip_surya_tags
+from tag_parser import convert_surya_tags_to_latex, strip_surya_tags
 
 
-def test_strips_simple_math_tag():
-    assert strip_surya_tags("<math>x + 1</math>") == "x + 1"
+class TestStripSuryaTags:
+    def test_strips_simple_math_tag(self):
+        assert strip_surya_tags("<math>x + 1</math>") == "x + 1"
+
+    def test_strips_bold_tag_preserves_content(self):
+        assert strip_surya_tags("<b>bold text</b>") == "bold text"
+
+    def test_strips_italic_tag_preserves_content(self):
+        assert strip_surya_tags("<i>italic text</i>") == "italic text"
+
+    def test_strips_unknown_tag_preserves_content(self):
+        assert strip_surya_tags("<foo>content</foo>") == "content"
+
+    def test_handles_tag_with_angle(self):
+        assert strip_surya_tags("a <b>2</b> c") == "a 2 c"
+
+    def test_plain_text_passes_through(self):
+        assert strip_surya_tags("Hello world") == "Hello world"
+
+    def test_preserves_text_between_tags(self):
+        assert strip_surya_tags("a <b>bold</b> and <i>italic</i> word") == "a bold and italic word"
+
+    def test_handles_nested_tags(self):
+        assert strip_surya_tags("<b>outer <i>inner</i> text</b>") == "outer inner text"
+
+    def test_handles_unclosed_math_tag(self):
+        assert strip_surya_tags("x <math>y + z") == "x y + z"
+
+    def test_handles_self_closing_tag(self):
+        assert strip_surya_tags("text<br/>more") == "textmore"
+
+    def test_handles_tag_with_attributes(self):
+        assert strip_surya_tags('<math mode="display">x^2</math>') == "x^2"
+
+    def test_handles_orphan_closing_tag(self):
+        assert strip_surya_tags("text</b> more") == "text more"
+
+    def test_handles_empty_input(self):
+        assert strip_surya_tags("") == ""
+
+    def test_handles_only_tags(self):
+        assert strip_surya_tags("<b></b>") == ""
 
 
-def test_strips_bold_tag_preserves_content():
-    assert strip_surya_tags("<b>bold text</b>") == "bold text"
+class TestConvertSuryaTagsToLatex:
+    def test_converts_math_to_inline_dollar(self):
+        assert convert_surya_tags_to_latex("<math>x + 1</math>") == "$x + 1$"
 
+    def test_converts_bold_to_textbf(self):
+        assert convert_surya_tags_to_latex("<b>bold</b>") == "\\textbf{bold}"
 
-def test_strips_italic_tag_preserves_content():
-    assert strip_surya_tags("<i>italic text</i>") == "italic text"
+    def test_converts_italic_to_textit(self):
+        assert convert_surya_tags_to_latex("<i>italic</i>") == "\\textit{italic}"
 
+    def test_strips_unknown_tags(self):
+        assert convert_surya_tags_to_latex("<foo>content</foo>") == "content"
 
-def test_strips_unknown_tag_preserves_content():
-    assert strip_surya_tags("<foo>content</foo>") == "content"
+    def test_handles_nested_known_tags(self):
+        assert convert_surya_tags_to_latex("<b>outer <i>inner</i></b>") == "\\textbf{outer \\textit{inner}}"
 
+    def test_handles_mixed_math_and_text(self):
+        assert convert_surya_tags_to_latex("Result: <math>\\frac{1}{2}</math> done") == "Result: $\\frac{1}{2}$ done"
 
-def test_handles_malformed_tag_with_angle_in_content():
-    assert strip_surya_tags("a <b>2</b> c") == "a 2 c"
+    def test_preserves_text_between_tags(self):
+        assert convert_surya_tags_to_latex("a <b>bold</b> and <i>italic</i>") == "a \\textbf{bold} and \\textit{italic}"
 
+    def test_handles_unclosed_tag(self):
+        assert convert_surya_tags_to_latex("x <math>y") == "x y"
 
-def test_plain_text_passes_through():
-    assert strip_surya_tags("Hello world") == "Hello world"
+    def test_handles_plain_text(self):
+        assert convert_surya_tags_to_latex("Hello world") == "Hello world"
 
-
-def test_preserves_text_between_tags():
-    assert strip_surya_tags("a <b>bold</b> and <i>italic</i> word") == "a bold and italic word"
-
-
-def test_handles_nested_tags():
-    assert strip_surya_tags("<b>outer <i>inner</i> text</b>") == "outer inner text"
-
-
-def test_handles_unclosed_math_tag():
-    assert strip_surya_tags("x <math>y + z") == "x y + z"
-
-
-def test_handles_self_closing_tag():
-    assert strip_surya_tags("text<br/>more") == "textmore"
-
-
-def test_handles_tag_with_attributes():
-    assert strip_surya_tags('<math mode="display">x^2</math>') == "x^2"
-
-
-def test_handles_orphan_closing_tag():
-    assert strip_surya_tags("text</b> more") == "text more"
-
-
-def test_handles_empty_input():
-    assert strip_surya_tags("") == ""
-
-
-def test_handles_only_tags():
-    assert strip_surya_tags("<b></b>") == ""
+    def test_handles_malformed_tag_in_text(self):
+        assert convert_surya_tags_to_latex("a <b>2</b> c") == "a \\textbf{2} c"

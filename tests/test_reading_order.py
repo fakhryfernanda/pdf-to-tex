@@ -46,9 +46,9 @@ class TestAssignToColumn:
         boundaries = [0, 500, 1000]
         assert assign_to_column([700, 10, 950, 50], boundaries) == 1
 
-    def test_centroid_on_boundary_goes_left(self):
+    def test_centroid_on_boundary_goes_right(self):
         boundaries = [0, 500, 1000]
-        assert assign_to_column([400, 10, 600, 50], boundaries) == 0  # centroid=500
+        assert assign_to_column([400, 10, 600, 50], boundaries) == 1  # centroid=500, [500,1000)
 
     def test_three_column_assignment(self):
         boundaries = [0, 333, 666, 1000]

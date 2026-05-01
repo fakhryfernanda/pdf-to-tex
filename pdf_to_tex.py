@@ -34,9 +34,12 @@ from surya.layout import LayoutPredictor
 from surya.recognition import RecognitionPredictor
 
 from pipeline_helpers import (
+    PLACEHOLDER_LABELS,
+    SKIP_LABELS,
     extract_detection_bboxes,
     get_page_batch_size,
     get_recognition_batch_size,
+    placeholder_for_label,
     save_phase_json,
 )
 from reading_order import sort_by_reading_order
@@ -45,7 +48,6 @@ from cross_page import merge_across_pages
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
-SKIP_LABELS = {"Picture", "Figure", "Page-header", "Page-footer"}
 SECTION_LABELS = {"Section-header", "Title"}
 
 
@@ -99,14 +101,16 @@ def assemble_page(
                 return True
         return False
 
-    # block formulas and skip regions
+    # block formulas, placeholders, and skip regions
     for b in layout_bboxes:
         bbox_t = tuple(b.bbox)
         if b.label in BLOCK_FORMULA_LABELS:
             latex = formula_by_bbox.get(bbox_t, r"\text{[formula]}")
             content_items.append((b.bbox[1], bbox_t, f"\\[\n{latex}\n\\]"))
+        elif b.label in PLACEHOLDER_LABELS:
+            content_items.append((b.bbox[1], bbox_t, placeholder_for_label(b.label, page_idx)))
         elif b.label in SKIP_LABELS:
-            content_items.append((b.bbox[1], bbox_t, f"% [picture region page {page_idx} bbox {b.bbox}]"))
+            content_items.append((b.bbox[1], bbox_t, f"% [skip {b.label} page {page_idx}]"))
 
     # ocr text lines
     for line in ocr_lines:

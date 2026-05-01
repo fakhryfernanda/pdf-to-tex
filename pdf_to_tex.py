@@ -5,7 +5,8 @@ Models are loaded sequentially to stay within a 7.62GB VRAM budget.
 Each phase saves intermediate results to output/<stem>/ for debugging.
 
 Required env vars:
-  RECOGNITION_BATCH_SIZE=4  (default: 4)
+  RECOGNITION_BATCH_SIZE=4     (default: 4)  — text lines per GPU batch
+  RECOGNITION_PAGE_BATCH=4    (default: 4)  — pages per recognition chunk
 
 Usage:
   RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py soal.pdf
@@ -35,6 +36,7 @@ from surya.recognition import RecognitionPredictor
 
 from pipeline_helpers import (
     extract_detection_bboxes,
+    get_page_batch_size,
     get_recognition_batch_size,
     save_phase_json,
 )
@@ -202,9 +204,20 @@ def main(pdf_path: str, out_path: str | None = None):
 
     # ── Phase 3: Recognition + Formulas ──────────────────────────────
     print("Phase 3: Recognition pass (math enabled)...")
+    page_batch = get_page_batch_size()
     foundation = FoundationPredictor()
     rec_predictor = RecognitionPredictor(foundation)
-    rec_results = rec_predictor(images, bboxes=bboxes, recognition_batch_size=batch_size)
+
+    rec_results = []
+    for i in range(0, len(images), page_batch):
+        chunk_imgs = images[i:i + page_batch]
+        chunk_bboxes = bboxes[i:i + page_batch]
+        chunk_results = rec_predictor(chunk_imgs, bboxes=chunk_bboxes, recognition_batch_size=batch_size)
+        rec_results.extend(chunk_results)
+        gc.collect()
+        torch.cuda.empty_cache()
+        if len(images) > page_batch:
+            print(f"  Chunk {i // page_batch + 1}/{(len(images) + page_batch - 1) // page_batch} done")
 
     pages_content = []
     for page_idx, (image, layout, rec) in enumerate(

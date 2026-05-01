@@ -108,6 +108,10 @@ _CYRILLIC_TO_LATIN = str.maketrans({
     "\u0397": "H", "\u0399": "I", "\u039a": "K", "\u039c": "M",
     "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T",
     "\u03a5": "Y", "\u03a7": "X",
+    # Arabic-Indic digits (common OCR confusion with Latin digits)
+    "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3",
+    "\u0664": "4", "\u0665": "5", "\u0666": "6", "\u0667": "7",
+    "\u0668": "8", "\u0669": "9",
     # Smart punctuation
     "\u2013": "--", "\u2014": "---",
     "\u2018": "'", "\u2019": "'",

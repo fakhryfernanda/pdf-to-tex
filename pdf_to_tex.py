@@ -195,7 +195,15 @@ def main(pdf_path: str, out_path: str | None = None):
     # ── Phase 2: Detection ───────────────────────────────────────────
     print("Phase 2: Detection pass...")
     det_predictor = DetectionPredictor()
-    detection_results = det_predictor(images)
+    page_batch = get_page_batch_size()
+    detection_results = []
+    for i in range(0, len(images), page_batch):
+        chunk_imgs = images[i:i + page_batch]
+        detection_results.extend(det_predictor(chunk_imgs))
+        gc.collect()
+        torch.cuda.empty_cache()
+        if len(images) > page_batch:
+            print(f"  Chunk {i // page_batch + 1}/{(len(images) + page_batch - 1) // page_batch} done")
     bboxes = extract_detection_bboxes(detection_results)
     save_phase_json({"page_count": len(images), "bboxes": bboxes}, output_dir / "detection.json")
     del det_predictor

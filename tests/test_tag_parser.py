@@ -163,3 +163,9 @@ class TestNormalizeUnicode:
 
     def test_preserves_tabs(self):
         assert normalize_unicode("a\tb") == "a\tb"
+
+    def test_arabic_indic_zero_to_ascii(self):
+        assert normalize_unicode("\u0660") == "0"
+
+    def test_arabic_indic_digits_to_ascii(self):
+        assert normalize_unicode("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669") == "0123456789"

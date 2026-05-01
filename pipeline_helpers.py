@@ -21,6 +21,15 @@ def get_recognition_batch_size() -> int:
     return int(os.environ.get("RECOGNITION_BATCH_SIZE", "4"))
 
 
+def get_page_batch_size() -> int:
+    """Read RECOGNITION_PAGE_BATCH from env, default 4.
+
+    Controls how many pages are processed at once during recognition.
+    Lower values reduce VRAM usage for large PDFs.
+    """
+    return int(os.environ.get("RECOGNITION_PAGE_BATCH", "4"))
+
+
 def extract_detection_bboxes(detection_results: list) -> list[list[list[int]]]:
     """Extract [x_min, y_min, x_max, y_max] bboxes from DetectionPredictor results.
 

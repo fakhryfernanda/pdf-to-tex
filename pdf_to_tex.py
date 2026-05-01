@@ -54,6 +54,7 @@ from pipeline_helpers import (
 from reading_order import sort_by_reading_order
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
 from cross_page import merge_across_pages
+from post_process import post_process
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -283,9 +284,13 @@ def main(pdf_path: str, out_path: str | None = None):
     merged = merge_across_pages(pages_content, raw_pages)
     print(f"  → {len(merged)} segment(s) after merge")
 
-    # ── Phase 5: Assembly ─────────────────────────────────────────────
-    print("Phase 5: Building .tex document...")
-    tex = build_tex(merged, stem)
+    # ── Phase 5: Post-process ──────────────────────────────────────────
+    print("Phase 5: Post-processing (line join, sections, enumerate)...")
+    post_processed = [post_process(seg) for seg in merged]
+
+    # ── Phase 6: Assembly ─────────────────────────────────────────────
+    print("Phase 6: Building .tex document...")
+    tex = build_tex(post_processed, stem)
     out_path.write_text(tex, encoding="utf-8")
     save_phase_json(
         {"output_path": str(out_path), "pages": len(pages_content), "segments": len(merged)},

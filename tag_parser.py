@@ -1,3 +1,4 @@
+import re
 from html.parser import HTMLParser
 
 
@@ -73,3 +74,23 @@ def convert_surya_tags_to_latex(text: str) -> str:
     converter = _TagConverter()
     converter.feed(text)
     return converter.get_text()
+
+
+_LATEX_SPECIAL_RE = re.compile(r"(?<!\\)([%&_#{}])")
+
+
+def _escape_non_math(segment: str) -> str:
+    return _LATEX_SPECIAL_RE.sub(r"\\\1", segment)
+
+
+def escape_latex_outside_math(text: str) -> str:
+    """Escape LaTeX special characters only outside $...$ inline math blocks.
+
+    Characters escaped (only in non-math segments):
+      % & _ # { }
+    Content inside $...$ blocks is left unchanged.
+    Already-escaped characters (preceded by \\) are not double-escaped.
+    """
+    segments = text.split("$")
+    parts = [_escape_non_math(seg) if i % 2 == 0 else seg for i, seg in enumerate(segments)]
+    return "$".join(parts)

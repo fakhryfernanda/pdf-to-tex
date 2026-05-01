@@ -1,8 +1,27 @@
+"""PDF to LaTeX Pipeline for Math Worksheets.
+
+Converts scanned math worksheet PDFs into valid, compilable .tex files.
+Models are loaded sequentially to stay within a 7.62GB VRAM budget.
+Each phase saves intermediate results to output/<stem>/ for debugging.
+
+Required env vars:
+  RECOGNITION_BATCH_SIZE=4  (default: 4)
+
+Usage:
+  RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py soal.pdf
+
+Known limitations:
+  - Table recognition is out of scope (placeholder only)
+  - Picture/Figure regions emit a placeholder
+  - Multi-column reading order uses a basic position-based sort
+    (column-aware sorting planned for Iteration 3)
+"""
+
+import gc
 import os
 import sys
 from pathlib import Path
 
-# os.environ.setdefault("TORCH_DEVICE", "cpu")
 os.environ.setdefault("RECOGNITION_BATCH_SIZE", "4")
 
 import fitz
@@ -14,6 +33,11 @@ from surya.foundation import FoundationPredictor
 from surya.layout import LayoutPredictor
 from surya.recognition import RecognitionPredictor
 
+from pipeline_helpers import (
+    extract_detection_bboxes,
+    get_recognition_batch_size,
+    save_phase_json,
+)
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math
 
 DPI = 220
@@ -153,26 +177,42 @@ def build_tex(pages_content: list[str], stem: str) -> str:
 
 def main(pdf_path: str, out_path: str | None = None):
     pdf_path = Path(pdf_path)
+    stem = pdf_path.stem
     out_path = Path(out_path) if out_path else pdf_path.with_suffix(".tex")
+    output_dir = Path("output") / stem
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     import torch
 
     print("Rendering PDF pages...")
     images = pdf_to_images(str(pdf_path))
 
-    print(f"Layout pass on {len(images)} page(s)...")
+    batch_size = get_recognition_batch_size()
+    print(f"RECOGNITION_BATCH_SIZE={batch_size}")
+
+    # ── Phase 1: Layout ──────────────────────────────────────────────
+    print(f"Phase 1: Layout pass on {len(images)} page(s)...")
     layout_predictor = LayoutPredictor()
     layout_results = layout_predictor(images)
     del layout_predictor
+    gc.collect()
     torch.cuda.empty_cache()
 
-    print("Recognition pass (math enabled)...")
+    # ── Phase 2: Detection ───────────────────────────────────────────
+    print("Phase 2: Detection pass...")
+    det_predictor = DetectionPredictor()
+    detection_results = det_predictor(images)
+    bboxes = extract_detection_bboxes(detection_results)
+    save_phase_json({"page_count": len(images), "bboxes": bboxes}, output_dir / "detection.json")
+    del det_predictor
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    # ── Phase 3: Recognition + Formulas ──────────────────────────────
+    print("Phase 3: Recognition pass (math enabled)...")
     foundation = FoundationPredictor()
     rec_predictor = RecognitionPredictor(foundation)
-    det_predictor = DetectionPredictor()
-    rec_results = rec_predictor(images, det_predictor=det_predictor)
-    del det_predictor
-    torch.cuda.empty_cache()
+    rec_results = rec_predictor(images, bboxes=bboxes, recognition_batch_size=batch_size)
 
     pages_content = []
     for page_idx, (image, layout, rec) in enumerate(
@@ -180,13 +220,12 @@ def main(pdf_path: str, out_path: str | None = None):
     ):
         print(f"  Page {page_idx}: assembling...")
 
-        # block formulas
         formula_bboxes = [b.bbox for b in layout.bboxes if b.label in BLOCK_FORMULA_LABELS]
         crops = crop_formulas(image, formula_bboxes)
         if crops:
             tasks = [TaskNames.block_without_boxes] * len(crops)
-            bboxes = [[[0, 0, c.width, c.height]] for c in crops]
-            tex_results = rec_predictor(crops, tasks, bboxes=bboxes)
+            crop_bboxes = [[[0, 0, c.width, c.height]] for c in crops]
+            tex_results = rec_predictor(crops, tasks, bboxes=crop_bboxes)
             block_formula_latex = [
                 (bbox, res.text_lines[0].text if res.text_lines else "")
                 for bbox, res in zip(formula_bboxes, tex_results)
@@ -204,8 +243,19 @@ def main(pdf_path: str, out_path: str | None = None):
         )
         pages_content.append(content)
 
-    tex = build_tex(pages_content, pdf_path.stem)
+    del rec_predictor
+    del foundation
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    # ── Phase 4: Assembly ────────────────────────────────────────────
+    print("Phase 4: Building .tex document...")
+    tex = build_tex(pages_content, stem)
     out_path.write_text(tex, encoding="utf-8")
+    save_phase_json(
+        {"output_path": str(out_path), "pages": len(pages_content)},
+        output_dir / "metadata.json",
+    )
     print(f"Saved to {out_path}")
 
 

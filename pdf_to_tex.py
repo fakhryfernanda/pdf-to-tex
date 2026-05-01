@@ -102,10 +102,19 @@ def assemble_page(
     formula_by_bbox = {tuple(bbox): latex for bbox, latex in block_formula_latex}
 
     skip_bboxes = [b.bbox for b in layout_bboxes if b.label in SKIP_LABELS]
+    suppress_bboxes = [b.bbox for b in layout_bboxes if b.label in PLACEHOLDER_LABELS]
 
     def is_in_skip(bbox):
         x1, y1, x2, y2 = bbox
         for s in skip_bboxes:
+            sx1, sy1, sx2, sy2 = s
+            if x1 >= sx1 and y1 >= sy1 and x2 <= sx2 and y2 <= sy2:
+                return True
+        return False
+
+    def is_in_suppress(bbox):
+        x1, y1, x2, y2 = bbox
+        for s in suppress_bboxes:
             sx1, sy1, sx2, sy2 = s
             if x1 >= sx1 and y1 >= sy1 and x2 <= sx2 and y2 <= sy2:
                 return True
@@ -126,7 +135,7 @@ def assemble_page(
     for line in ocr_lines:
         bbox = line.bbox
         bbox_t = tuple(bbox)
-        if is_in_skip(bbox):
+        if is_in_skip(bbox) or is_in_suppress(bbox):
             continue
         text = line.text.strip()
         if not text:

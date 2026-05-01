@@ -99,3 +99,32 @@ class TestBboxExtraction:
             [[10, 20, 200, 50], [15, 60, 195, 90]],
             [[5, 10, 300, 40]],
         ]
+
+
+class TestPlaceholderForLabel:
+    def test_picture_placeholder_contains_fbox_and_gambar(self):
+        from pipeline_helpers import placeholder_for_label
+
+        result = placeholder_for_label("Picture", 1)
+        assert r"\fbox" in result
+        assert "Gambar" in result
+        assert "halaman 1" in result
+
+    def test_figure_placeholder_same_as_picture(self):
+        from pipeline_helpers import placeholder_for_label
+
+        assert placeholder_for_label("Figure", 2) == placeholder_for_label("Picture", 2)
+
+    def test_table_placeholder_contains_tabel_and_manual(self):
+        from pipeline_helpers import placeholder_for_label
+
+        result = placeholder_for_label("Table", 3)
+        assert "Tabel" in result
+        assert "halaman 3" in result
+        assert "manual" in result
+
+    def test_unknown_label_raises(self):
+        from pipeline_helpers import placeholder_for_label
+
+        with pytest.raises(ValueError):
+            placeholder_for_label("UnknownLabel", 1)

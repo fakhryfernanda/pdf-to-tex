@@ -36,3 +36,24 @@ def extract_detection_bboxes(detection_results: list) -> list[list[list[int]]]:
     Converts PolygonBox objects to flat bbox lists, one list per page.
     """
     return [[list(p.bbox) for p in result.bboxes] for result in detection_results]
+
+
+PLACEHOLDER_LABELS = {"Picture", "Figure", "Table"}
+SKIP_LABELS = {"Page-header", "Page-footer"}
+
+
+def placeholder_for_label(label: str, page_idx: int) -> str:
+    """Generate LaTeX placeholder text for a layout region label."""
+    if label in ("Picture", "Figure"):
+        return (
+            r"\begin{center}" + "\n"
+            + rf"\fbox{{\text{{[Gambar halaman {page_idx}]}}}}" + "\n"
+            + r"\end{center}"
+        )
+    if label == "Table":
+        return (
+            r"\begin{center}" + "\n"
+            + rf"\text{{[Tabel halaman {page_idx} -- manual entry needed]}}" + "\n"
+            + r"\end{center}"
+        )
+    raise ValueError(f"Unknown placeholder label: {label}")

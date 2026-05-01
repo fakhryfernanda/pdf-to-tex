@@ -15,7 +15,7 @@ from surya.foundation import FoundationPredictor
 from surya.layout import LayoutPredictor
 from surya.recognition import RecognitionPredictor
 
-from tag_parser import strip_surya_tags
+from tag_parser import convert_surya_tags_to_latex
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -47,7 +47,7 @@ def crop_formulas(image: Image.Image, bboxes: list) -> list[Image.Image]:
 
 
 def surya_to_latex_inline(text: str) -> str:
-    text = strip_surya_tags(text)
+    text = convert_surya_tags_to_latex(text)
     return LATEX_SPECIAL.sub(r"\\\1", text)
 
 

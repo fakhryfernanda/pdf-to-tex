@@ -86,3 +86,80 @@ def is_full_width(bbox: list[int], page_width: int, threshold: float = 0.7) -> b
     """Check if bbox spans most of the page width (e.g. a header or title)."""
     bbox_width = bbox[2] - bbox[0]
     return bbox_width >= page_width * threshold
+
+
+def sort_by_reading_order(
+    items: list[tuple[int, tuple, str]], page_width: int
+) -> list[tuple[int, tuple, str]]:
+    """Sort content items in reading order using column detection.
+
+    Each item is (y_top, bbox_tuple, content).
+    Full-width blocks (>70% page width) sort by y across all columns.
+    Other items are grouped into columns left-to-right, then sorted
+    top-to-bottom within each column.
+    """
+    if not items:
+        return []
+
+    # collect all bboxes for column detection
+    bboxes = [[bbox_t[0], bbox_t[1], bbox_t[2], bbox_t[3]] for _, bbox_t, _ in items]
+
+    col_count = detect_columns(bboxes, page_width)
+    boundaries = _column_boundaries(page_width, col_count)
+
+    # separate full-width and column items
+    full_width_items = []
+    column_items = [[] for _ in range(col_count)]
+
+    for item in items:
+        _, bbox_t, _ = item
+        bbox = [bbox_t[0], bbox_t[1], bbox_t[2], bbox_t[3]]
+        if is_full_width(bbox, page_width):
+            full_width_items.append(item)
+        else:
+            col_idx = assign_to_column(bbox, boundaries)
+            column_items[col_idx].append(item)
+
+    # sort full-width items by y
+    full_width_items.sort(key=lambda item: item[0])
+
+    # sort each column by y
+    for col in column_items:
+        col.sort(key=lambda item: item[0])
+
+    # interleave: for each "row" (based on full-width separators), output columns left-to-right
+    result = []
+    if not full_width_items:
+        # no full-width: just output columns left to right
+        for col in column_items:
+            result.extend(col)
+    else:
+        # insert full-width items as row breaks between column batches
+        full_idx = 0
+        col_pointers = [0] * col_count
+        current_y = -1
+
+        while full_idx < len(full_width_items):
+            fw_item = full_width_items[full_idx]
+            fw_y = fw_item[0]
+
+            # emit all column items above this full-width item
+            for ci in range(col_count):
+                while col_pointers[ci] < len(column_items[ci]):
+                    col_item = column_items[ci][col_pointers[ci]]
+                    if col_item[0] <= fw_y:
+                        result.append(col_item)
+                        col_pointers[ci] += 1
+                    else:
+                        break
+
+            result.append(fw_item)
+            full_idx += 1
+
+        # emit remaining column items after last full-width
+        for ci in range(col_count):
+            while col_pointers[ci] < len(column_items[ci]):
+                result.append(column_items[ci][col_pointers[ci]])
+                col_pointers[ci] += 1
+
+    return result

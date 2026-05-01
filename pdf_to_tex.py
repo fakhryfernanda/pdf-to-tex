@@ -38,6 +38,7 @@ from pipeline_helpers import (
     get_recognition_batch_size,
     save_phase_json,
 )
+from reading_order import sort_by_reading_order
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
 
 DPI = 220
@@ -79,6 +80,7 @@ def assemble_page(
     ocr_lines,
     block_formula_latex: list[tuple[list, str]],
     page_idx: int,
+    page_width: int,
 ) -> str:
     content_items = []
 
@@ -94,18 +96,6 @@ def assemble_page(
             if x1 >= sx1 and y1 >= sy1 and x2 <= sx2 and y2 <= sy2:
                 return True
         return False
-
-    # position lookup from layout for reading-order-aware sort
-    position_map = {tuple(b.bbox): getattr(b, "position", None) for b in layout_bboxes}
-
-    def sort_key(item):
-        _, bbox_t, _ = item
-        pos = position_map.get(bbox_t)
-        if pos is not None:
-            return (0, pos)
-        # fallback: sort by y then x
-        x1, y1, x2, y2 = bbox_t
-        return (1, y1)
 
     # block formulas and skip regions
     for b in layout_bboxes:
@@ -144,7 +134,7 @@ def assemble_page(
 
         content_items.append((bbox[1], bbox_t, item))
 
-    content_items.sort(key=sort_key)
+    content_items = sort_by_reading_order(content_items, page_width)
     return "\n\n".join(item for _, _, item in content_items)
 
 
@@ -241,6 +231,7 @@ def main(pdf_path: str, out_path: str | None = None):
             rec.text_lines,
             block_formula_latex,
             page_idx,
+            image.size[0],
         )
         pages_content.append(content)
 

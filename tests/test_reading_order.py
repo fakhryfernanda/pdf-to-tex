@@ -1,6 +1,11 @@
 import pytest
 
-from reading_order import assign_to_column, detect_columns, is_full_width
+from reading_order import (
+    assign_to_column,
+    detect_columns,
+    is_full_width,
+    sort_by_reading_order,
+)
 
 
 class TestDetectColumns:
@@ -72,3 +77,90 @@ class TestIsFullWidth:
 
     def test_bbox_at_page_edge(self):
         assert is_full_width([0, 10, 1000, 50], 1000) is True
+
+
+class TestSortByReadingOrder:
+    def _item(self, bbox, content="text"):
+        return (bbox[1], tuple(bbox), content)  # same format as in assemble_page
+
+    def test_single_column_sorts_top_to_bottom(self):
+        items = [
+            self._item([100, 300, 400, 350]),
+            self._item([100, 100, 400, 150]),
+            self._item([100, 200, 400, 250]),
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        bboxes = [r[1] for r in result]
+        assert bboxes == [
+            (100, 100, 400, 150),
+            (100, 200, 400, 250),
+            (100, 300, 400, 350),
+        ]
+
+    def test_two_columns_left_then_right(self):
+        items = [
+            self._item([50, 300, 280, 350], "left-bottom"),
+            self._item([50, 100, 280, 150], "left-top"),
+            self._item([700, 100, 950, 150], "right-top"),
+            self._item([700, 300, 950, 350], "right-bottom"),
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        contents = [r[2] for r in result]
+        assert contents.index("left-top") < contents.index("left-bottom")
+        assert contents.index("right-top") < contents.index("right-bottom")
+        assert contents.index("left-bottom") < contents.index("right-top")
+
+    def test_full_width_header_sorts_first(self):
+        items = [
+            self._item([50, 100, 280, 150], "col1"),
+            self._item([700, 100, 950, 150], "col2"),
+            self._item([50, 50, 950, 80], "header"),  # full-width
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        assert result[0][2] == "header"
+
+    def test_full_width_header_between_columns(self):
+        items = [
+            self._item([50, 300, 280, 350], "left-row2"),
+            self._item([50, 100, 280, 150], "left-row1"),
+            self._item([700, 300, 950, 350], "right-row2"),
+            self._item([700, 100, 950, 150], "right-row1"),
+            self._item([50, 240, 950, 270], "full-width-middle"),
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        contents = [r[2] for r in result]
+        assert contents[0] == "left-row1"
+        assert contents[1] == "right-row1"
+        assert contents[2] == "full-width-middle"
+        assert contents[3] == "left-row2"
+        assert contents[4] == "right-row2"
+
+    def test_mixed_layout_1col_header_2col_body(self):
+        items = [
+            self._item([100, 10, 900, 40], "header1"),
+            self._item([100, 50, 900, 80], "header2"),
+            self._item([50, 120, 400, 160], "left1"),
+            self._item([550, 120, 950, 160], "right1"),
+            self._item([50, 180, 400, 220], "left2"),
+            self._item([550, 180, 950, 220], "right2"),
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        contents = [r[2] for r in result]
+        # headers first (sorted by y among full-width items)
+        assert contents.index("header1") < contents.index("header2")
+        # then columns: left then right, each sorted top-to-bottom
+        assert contents.index("left1") < contents.index("left2")
+        assert contents.index("right1") < contents.index("right2")
+        assert contents.index("left2") < contents.index("right1")
+
+    def test_empty_items(self):
+        assert sort_by_reading_order([], page_width=1000) == []
+
+    def test_all_full_width(self):
+        items = [
+            self._item([10, 300, 990, 350], "bottom"),
+            self._item([10, 100, 990, 150], "top"),
+        ]
+        result = sort_by_reading_order(items, page_width=1000)
+        assert result[0][2] == "top"
+        assert result[1][2] == "bottom"

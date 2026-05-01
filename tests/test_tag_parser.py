@@ -154,3 +154,12 @@ class TestNormalizeUnicode:
 
     def test_greek_beta_to_latin(self):
         assert normalize_unicode("\u0392") == "B"
+
+    def test_strips_control_characters(self):
+        assert normalize_unicode("ab\u000bcd") == "abcd"
+
+    def test_preserves_newlines(self):
+        assert normalize_unicode("a\nb") == "a\nb"
+
+    def test_preserves_tabs(self):
+        assert normalize_unicode("a\tb") == "a\tb"

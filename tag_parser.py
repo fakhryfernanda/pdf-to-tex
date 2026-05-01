@@ -119,7 +119,10 @@ _CYRILLIC_TO_LATIN = str.maketrans({
 def normalize_unicode(text: str) -> str:
     """Normalize common OCR-misrecognized Unicode to ASCII equivalents.
 
-    Maps Cyrillic lookalikes (С->C, А->A, etc.) to Latin, and converts
-    smart quotes, em-dashes, and ellipses to ASCII/LaTeX-safe equivalents.
+    Maps Cyrillic/Greek lookalikes (С->C, А->A, etc.) to Latin, strips
+    control characters (except tabs/newlines), and converts smart quotes,
+    em-dashes, and ellipses to ASCII/LaTeX-safe equivalents.
     """
+    # strip control characters except \t, \n, \r
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
     return text.translate(_CYRILLIC_TO_LATIN)

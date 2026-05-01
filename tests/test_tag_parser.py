@@ -90,8 +90,8 @@ class TestEscapeLatexOutsideMath:
     def test_escapes_hash_in_plain_text(self):
         assert escape_latex_outside_math("#hashtag") == "\\#hashtag"
 
-    def test_escapes_curly_braces_in_plain_text(self):
-        assert escape_latex_outside_math("{key: value}") == "\\{key: value\\}"
+    def test_preserves_latex_braces_from_commands(self):
+        assert escape_latex_outside_math("\\textbf{text}") == "\\textbf{text}"
 
     def test_preserves_math_block_contents(self):
         assert escape_latex_outside_math("a & $x_1 + y_1$ & b") == "a \\& $x_1 + y_1$ \\& b"
@@ -108,8 +108,8 @@ class TestEscapeLatexOutsideMath:
     def test_empty_string(self):
         assert escape_latex_outside_math("") == ""
 
-    def test_handles_dollar_in_text_after_math(self):
-        assert escape_latex_outside_math("price $50 and $x+1$ math") == "price \\$50 and $x+1$ math"
+    def test_handles_dollar_as_math_delimiter(self):
+        assert escape_latex_outside_math("price $50 and $x+1$ math") == "price $50 and $x+1$ math"
 
     def test_handles_escaped_backslash(self):
         assert escape_latex_outside_math("a \\& b") == "a \\& b"

@@ -76,7 +76,7 @@ def convert_surya_tags_to_latex(text: str) -> str:
     return converter.get_text()
 
 
-_LATEX_SPECIAL_RE = re.compile(r"(?<!\\)([%&_#{}])")
+_LATEX_SPECIAL_RE = re.compile(r"(?<!\\)([%&_#])")
 
 
 def _escape_non_math(segment: str) -> str:

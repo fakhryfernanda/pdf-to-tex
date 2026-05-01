@@ -1,5 +1,4 @@
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -15,13 +14,12 @@ from surya.foundation import FoundationPredictor
 from surya.layout import LayoutPredictor
 from surya.recognition import RecognitionPredictor
 
-from tag_parser import convert_surya_tags_to_latex
+from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
 SKIP_LABELS = {"Picture", "Figure", "Page-header", "Page-footer"}
 SECTION_LABELS = {"Section-header", "Title"}
-LATEX_SPECIAL = re.compile(r"([%&_#])")
 
 
 def pdf_to_images(pdf_path: str, dpi: int = DPI) -> list[Image.Image]:
@@ -48,7 +46,7 @@ def crop_formulas(image: Image.Image, bboxes: list) -> list[Image.Image]:
 
 def surya_to_latex_inline(text: str) -> str:
     text = convert_surya_tags_to_latex(text)
-    return LATEX_SPECIAL.sub(r"\\\1", text)
+    return escape_latex_outside_math(text)
 
 
 def assemble_page(

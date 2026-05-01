@@ -54,6 +54,23 @@ class TestEnvVarHandling:
         os.environ["RECOGNITION_BATCH_SIZE"] = "8"
         assert get_recognition_batch_size() == 8
 
+    def test_page_batch_size_default(self):
+        """Default RECOGNITION_PAGE_BATCH is 4 when not set."""
+        from pipeline_helpers import get_page_batch_size
+
+        old = os.environ.pop("RECOGNITION_PAGE_BATCH", None)
+        try:
+            assert get_page_batch_size() == 4
+        finally:
+            if old is not None:
+                os.environ["RECOGNITION_PAGE_BATCH"] = old
+
+    def test_page_batch_size_from_env(self):
+        from pipeline_helpers import get_page_batch_size
+
+        os.environ["RECOGNITION_PAGE_BATCH"] = "2"
+        assert get_page_batch_size() == 2
+
 
 class TestBboxExtraction:
     def test_extract_bboxes_from_detection_results(self):

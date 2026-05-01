@@ -14,6 +14,7 @@ Pipeline phases:
 Required env vars:
   RECOGNITION_BATCH_SIZE=4     (default: 4)  — text lines per GPU batch
   RECOGNITION_PAGE_BATCH=4    (default: 4)  — pages per GPU chunk (lower = less VRAM)
+  POST_PROCESS_MODE=code|null  (default: code) — post-processing mode (code/hybrid/llm)
 
 Usage:
   RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py raw/soal.pdf
@@ -55,6 +56,7 @@ from reading_order import sort_by_reading_order
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
 from cross_page import merge_across_pages
 from post_process import post_process
+from opencode_post import get_post_process_mode, post_process_opencode
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -294,8 +296,20 @@ def main(pdf_path: str, out_path: str | None = None):
     print(f"  → {len(merged)} segment(s) after merge")
 
     # ── Phase 5: Post-process ──────────────────────────────────────────
-    print("Phase 5: Post-processing (line join, sections, enumerate)...")
-    post_processed = [post_process(seg) for seg in merged]
+    post_mode = get_post_process_mode()
+    print(f"Phase 5: Post-processing (mode={post_mode})...")
+    if post_mode == "code":
+        post_processed = [post_process(seg) for seg in merged]
+    else:
+        post_processed = []
+        chunk_size = 2
+        for i in range(0, len(merged), chunk_size):
+            chunk = merged[i:i + chunk_size]
+            combined = "\n\n".join(chunk)
+            processed = post_process_opencode(combined, mode=post_mode)
+            post_processed.append(processed)
+        if len(merged) > chunk_size:
+            print(f"  → {len(post_processed)} chunk(s) after opencode")
 
     # ── Phase 6: Assembly ─────────────────────────────────────────────
     print("Phase 6: Building .tex document...")

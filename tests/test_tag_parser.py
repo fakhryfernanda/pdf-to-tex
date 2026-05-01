@@ -1,4 +1,4 @@
-from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, strip_surya_tags
+from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode, strip_surya_tags
 
 
 class TestStripSuryaTags:
@@ -113,3 +113,38 @@ class TestEscapeLatexOutsideMath:
 
     def test_handles_escaped_backslash(self):
         assert escape_latex_outside_math("a \\& b") == "a \\& b"
+
+
+class TestNormalizeUnicode:
+    def test_cyrillic_c_to_latin(self):
+        assert normalize_unicode("\u0421.") == "C."
+
+    def test_cyrillic_a_to_latin(self):
+        assert normalize_unicode("\u0410") == "A"
+
+    def test_cyrillic_e_to_latin(self):
+        assert normalize_unicode("\u0415") == "E"
+
+    def test_cyrillic_o_to_latin(self):
+        assert normalize_unicode("\u041e") == "O"
+
+    def test_cyrillic_p_to_latin(self):
+        assert normalize_unicode("\u0420") == "P"
+
+    def test_cyrillic_lowercase_to_latin(self):
+        assert normalize_unicode("\u0430\u0435\u043e\u0440\u0441\u0445") == "aeopcx"
+
+    def test_em_dash_to_ascii(self):
+        assert normalize_unicode("a\u2014b") == "a---b"
+
+    def test_smart_quotes_to_ascii(self):
+        assert normalize_unicode("\u201ctext\u201d") == '"text"'
+
+    def test_plain_text_unchanged(self):
+        assert normalize_unicode("Hello C. World") == "Hello C. World"
+
+    def test_mixed_cyrillic_and_latin(self):
+        assert normalize_unicode("\u0421ontoh Soal") == "Contoh Soal"
+
+    def test_ellipsis_to_ascii(self):
+        assert normalize_unicode("tunggu\u2026") == "tunggu..."

@@ -94,3 +94,25 @@ def escape_latex_outside_math(text: str) -> str:
     segments = text.split("$")
     parts = [_escape_non_math(seg) if i % 2 == 0 else seg for i, seg in enumerate(segments)]
     return "$".join(parts)
+
+
+_CYRILLIC_TO_LATIN = str.maketrans({
+    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K",
+    "\u041c": "M", "\u041d": "H", "\u041e": "O", "\u0420": "P",
+    "\u0421": "C", "\u0422": "T", "\u0425": "X",
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p",
+    "\u0441": "c", "\u0445": "x",
+    "\u2013": "--", "\u2014": "---",
+    "\u2018": "'", "\u2019": "'",
+    "\u201c": '"', "\u201d": '"',
+    "\u2026": "...",
+})
+
+
+def normalize_unicode(text: str) -> str:
+    """Normalize common OCR-misrecognized Unicode to ASCII equivalents.
+
+    Maps Cyrillic lookalikes (С->C, А->A, etc.) to Latin, and converts
+    smart quotes, em-dashes, and ellipses to ASCII/LaTeX-safe equivalents.
+    """
+    return text.translate(_CYRILLIC_TO_LATIN)

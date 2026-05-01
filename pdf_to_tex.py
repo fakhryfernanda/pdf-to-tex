@@ -38,7 +38,7 @@ from pipeline_helpers import (
     get_recognition_batch_size,
     save_phase_json,
 )
-from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math
+from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -69,6 +69,7 @@ def crop_formulas(image: Image.Image, bboxes: list) -> list[Image.Image]:
 
 
 def surya_to_latex_inline(text: str) -> str:
+    text = normalize_unicode(text)
     text = convert_surya_tags_to_latex(text)
     return escape_latex_outside_math(text)
 

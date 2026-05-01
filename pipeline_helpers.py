@@ -1,0 +1,29 @@
+import json
+import os
+from pathlib import Path
+
+
+def save_phase_json(data, path: Path) -> None:
+    """Save phase results to JSON file, creating parent dirs if needed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_phase_json(path: Path):
+    """Load phase results from JSON file, or None if not found."""
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def get_recognition_batch_size() -> int:
+    """Read RECOGNITION_BATCH_SIZE from env, default 4."""
+    return int(os.environ.get("RECOGNITION_BATCH_SIZE", "4"))
+
+
+def extract_detection_bboxes(detection_results: list) -> list[list[list[int]]]:
+    """Extract [x_min, y_min, x_max, y_max] bboxes from DetectionPredictor results.
+
+    Converts PolygonBox objects to flat bbox lists, one list per page.
+    """
+    return [[list(p.bbox) for p in result.bboxes] for result in detection_results]

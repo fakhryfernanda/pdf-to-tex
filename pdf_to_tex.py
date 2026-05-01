@@ -4,17 +4,25 @@ Converts scanned math worksheet PDFs into valid, compilable .tex files.
 Models are loaded sequentially to stay within a 7.62GB VRAM budget.
 Each phase saves intermediate results to output/<stem>/ for debugging.
 
+Pipeline phases:
+  1. Layout — LayoutPredictor on all pages → bboxes with labels
+  2. Detection — DetectionPredictor on page batches → text line bboxes
+  3. Recognition — RecognitionPredictor on page batches → OCR text with math
+  4. Cross-page — merge dangling sentences across page breaks
+  5. Assembly — build .tex document with proper preamble
+
 Required env vars:
   RECOGNITION_BATCH_SIZE=4     (default: 4)  — text lines per GPU batch
-  RECOGNITION_PAGE_BATCH=4    (default: 4)  — pages per recognition chunk
+  RECOGNITION_PAGE_BATCH=4    (default: 4)  — pages per GPU chunk (lower = less VRAM)
 
 Usage:
-  RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py soal.pdf
+  RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py raw/soal.pdf
 
 Known limitations:
-  - Table recognition is out of scope (placeholder only)
-  - Picture/Figure regions emit a placeholder
+  - Table recognition out of scope (placeholder only)
+  - Picture/Figure regions emit a placeholder (no OCR attempted)
   - Cross-page dangling line detection uses heuristics (may miss or over-merge)
+  - Tested on 1-column and 2-column layouts only
 """
 
 import gc

@@ -169,8 +169,9 @@ def build_tex(pages_content: list[str], stem: str) -> str:
 def main(pdf_path: str, out_path: str | None = None):
     pdf_path = Path(pdf_path)
     stem = pdf_path.stem
-    out_path = Path(out_path) if out_path else pdf_path.with_suffix(".tex")
-    output_dir = Path("output") / stem
+    clean_stem = stem.removeprefix("raw-")
+    out_path = Path(out_path) if out_path else Path("output") / (clean_stem + ".tex")
+    output_dir = Path("output") / clean_stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
     import torch

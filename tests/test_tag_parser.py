@@ -1,4 +1,4 @@
-from tag_parser import convert_surya_tags_to_latex, strip_surya_tags
+from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, strip_surya_tags
 
 
 class TestStripSuryaTags:
@@ -75,3 +75,41 @@ class TestConvertSuryaTagsToLatex:
 
     def test_handles_malformed_tag_in_text(self):
         assert convert_surya_tags_to_latex("a <b>2</b> c") == "a \\textbf{2} c"
+
+
+class TestEscapeLatexOutsideMath:
+    def test_escapes_ampersand_in_plain_text(self):
+        assert escape_latex_outside_math("a & b") == "a \\& b"
+
+    def test_escapes_percent_in_plain_text(self):
+        assert escape_latex_outside_math("100% done") == "100\\% done"
+
+    def test_escapes_underscore_in_plain_text(self):
+        assert escape_latex_outside_math("file_name.txt") == "file\\_name.txt"
+
+    def test_escapes_hash_in_plain_text(self):
+        assert escape_latex_outside_math("#hashtag") == "\\#hashtag"
+
+    def test_escapes_curly_braces_in_plain_text(self):
+        assert escape_latex_outside_math("{key: value}") == "\\{key: value\\}"
+
+    def test_preserves_math_block_contents(self):
+        assert escape_latex_outside_math("a & $x_1 + y_1$ & b") == "a \\& $x_1 + y_1$ \\& b"
+
+    def test_preserves_only_math_block(self):
+        assert escape_latex_outside_math("$x_1$") == "$x_1$"
+
+    def test_handles_multiple_math_blocks(self):
+        assert escape_latex_outside_math("a_1 & $x_1$ & $y_2$ & z") == "a\\_1 \\& $x_1$ \\& $y_2$ \\& z"
+
+    def test_plain_text_no_math_passes(self):
+        assert escape_latex_outside_math("Hello world") == "Hello world"
+
+    def test_empty_string(self):
+        assert escape_latex_outside_math("") == ""
+
+    def test_handles_dollar_in_text_after_math(self):
+        assert escape_latex_outside_math("price $50 and $x+1$ math") == "price \\$50 and $x+1$ math"
+
+    def test_handles_escaped_backslash(self):
+        assert escape_latex_outside_math("a \\& b") == "a \\& b"

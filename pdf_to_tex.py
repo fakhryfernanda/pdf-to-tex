@@ -41,6 +41,7 @@ from pipeline_helpers import (
     get_recognition_batch_size,
     placeholder_for_label,
     save_phase_json,
+    should_rerun_low_confidence,
 )
 from reading_order import sort_by_reading_order
 from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
@@ -130,7 +131,7 @@ def assemble_page(
 
         converted = surya_to_latex_inline(text)
 
-        if confidence < 0.5:
+        if should_rerun_low_confidence(text, confidence):
             converted += "  % LOW_CONF"
 
         if label in SECTION_LABELS:

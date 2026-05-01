@@ -97,11 +97,18 @@ def escape_latex_outside_math(text: str) -> str:
 
 
 _CYRILLIC_TO_LATIN = str.maketrans({
+    # Cyrillic lookalikes
     "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K",
     "\u041c": "M", "\u041d": "H", "\u041e": "O", "\u0420": "P",
     "\u0421": "C", "\u0422": "T", "\u0425": "X",
     "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p",
     "\u0441": "c", "\u0445": "x",
+    # Greek lookalikes
+    "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z",
+    "\u0397": "H", "\u0399": "I", "\u039a": "K", "\u039c": "M",
+    "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T",
+    "\u03a5": "Y", "\u03a7": "X",
+    # Smart punctuation
     "\u2013": "--", "\u2014": "---",
     "\u2018": "'", "\u2019": "'",
     "\u201c": '"', "\u201d": '"',

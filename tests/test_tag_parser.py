@@ -148,3 +148,9 @@ class TestNormalizeUnicode:
 
     def test_ellipsis_to_ascii(self):
         assert normalize_unicode("tunggu\u2026") == "tunggu..."
+
+    def test_greek_alpha_to_latin(self):
+        assert normalize_unicode("\u0391.") == "A."
+
+    def test_greek_beta_to_latin(self):
+        assert normalize_unicode("\u0392") == "B"

@@ -128,3 +128,30 @@ class TestPlaceholderForLabel:
 
         with pytest.raises(ValueError):
             placeholder_for_label("UnknownLabel", 1)
+
+
+class TestLowConfidenceRerun:
+    def test_rerun_low_conf_with_math(self):
+        from pipeline_helpers import should_rerun_low_confidence
+
+        assert should_rerun_low_confidence("<math>frac{x}{y}</math>", 0.3)
+
+    def test_skip_high_conf_even_with_math(self):
+        from pipeline_helpers import should_rerun_low_confidence
+
+        assert not should_rerun_low_confidence("<math>frac{x}{y}</math>", 0.9)
+
+    def test_skip_low_conf_without_math(self):
+        from pipeline_helpers import should_rerun_low_confidence
+
+        assert not should_rerun_low_confidence("plain text", 0.3)
+
+    def test_rerun_low_conf_text_with_math_marker(self):
+        from pipeline_helpers import should_rerun_low_confidence
+
+        assert should_rerun_low_confidence("Hitunglah <math>frac{1}{2}</math>", 0.4)
+
+    def test_skip_empty_text(self):
+        from pipeline_helpers import should_rerun_low_confidence
+
+        assert not should_rerun_low_confidence("", 0.3)

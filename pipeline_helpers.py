@@ -57,3 +57,14 @@ def placeholder_for_label(label: str, page_idx: int) -> str:
             + r"\end{center}"
         )
     raise ValueError(f"Unknown placeholder label: {label}")
+
+
+def should_rerun_low_confidence(text: str, confidence: float) -> bool:
+    """Check if a low-confidence text line containing math should be re-recognized."""
+    if not text:
+        return False
+    if confidence >= 0.5:
+        return False
+    if "<math>" in text:
+        return True
+    return False

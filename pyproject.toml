@@ -5,7 +5,6 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "pix2tex[gui]>=0.1.4",
     "pymupdf>=1.27.2.3",
     "python-dotenv>=1.1.0",
     "surya-ocr==0.16.0",

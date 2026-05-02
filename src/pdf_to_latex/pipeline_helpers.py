@@ -45,17 +45,9 @@ SKIP_LABELS = {"Page-header", "Page-footer"}
 def placeholder_for_label(label: str, page_idx: int) -> str:
     """Generate LaTeX placeholder text for a layout region label."""
     if label in ("Picture", "Figure"):
-        return (
-            r"\begin{center}" + "\n"
-            + rf"\fbox{{\text{{[Gambar halaman {page_idx}]}}}}" + "\n"
-            + r"\end{center}"
-        )
+        return rf"\par\noindent\fbox{{\text{{[Gambar halaman {page_idx}]}}}}\par"
     if label == "Table":
-        return (
-            r"\begin{center}" + "\n"
-            + rf"\text{{[Tabel halaman {page_idx} -- manual entry needed]}}" + "\n"
-            + r"\end{center}"
-        )
+        return rf"\par\noindent\text{{[Tabel halaman {page_idx} -- manual entry needed]}}\par"
     raise ValueError(f"Unknown placeholder label: {label}")
 
 

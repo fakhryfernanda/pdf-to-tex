@@ -8,9 +8,10 @@ Pipeline phases:
   1. Layout — LayoutPredictor on all pages → bboxes with labels
   2. Detection — DetectionPredictor on page batches → text line bboxes
   3. Recognition — RecognitionPredictor on page batches → OCR text with math
-  4. Cross-page — merge dangling sentences across page breaks
-  5. Post-process — fix structure (code or OpenCode-assisted): line join, enumerate, sections, MC grouping
-  6. Assembly — build .tex document with proper preamble
+  4. Image embed — crop Picture/Figure regions, save as PNG, generate \\includegraphics
+  5. Cross-page — merge dangling sentences across page breaks
+  6. Post-process — fix structure (code or OpenCode-assisted): line join, enumerate, sections, MC grouping
+  7. Assembly — build .tex document with proper preamble
 
 Required env vars:
   RECOGNITION_BATCH_SIZE=4     (default: 4)  — text lines per GPU batch
@@ -22,7 +23,7 @@ Usage:
 
 Known limitations:
   - Table recognition out of scope (placeholder only)
-  - Picture/Figure regions emit a placeholder (no OCR attempted)
+  - Picture/Figure regions are cropped and embedded; small regions (<15% page) are still OCR-processed (not embedded)
   - Cross-page dangling line detection uses heuristics (may miss or over-merge)
   - Tested on 1-column and 2-column layouts only
 """
@@ -61,6 +62,7 @@ from pdf_to_latex.pipeline_helpers import (
 from pdf_to_latex.reading_order import sort_by_reading_order
 from pdf_to_latex.tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
 from pdf_to_latex.cross_page import merge_across_pages
+from pdf_to_latex.image_embed import process_page_images
 from pdf_to_latex.post_process import post_process
 from pdf_to_latex.opencode_post import get_post_process_mode, post_process_opencode
 
@@ -103,6 +105,7 @@ def assemble_page(
     block_formula_latex: list[tuple[list, str]],
     page_idx: int,
     page_width: int,
+    image_embeds: dict | None = None,
 ) -> str:
     content_items = []
 
@@ -135,7 +138,9 @@ def assemble_page(
             latex = formula_by_bbox.get(bbox_t, r"\text{[formula]}")
             content_items.append((b.bbox[1], bbox_t, f"\\[\n{latex}\n\\]"))
         elif b.label in PLACEHOLDER_LABELS:
-            content_items.append((b.bbox[1], bbox_t, placeholder_for_label(b.label, page_idx)))
+            embed = (image_embeds or {}).get(bbox_t)
+            text = embed if embed else placeholder_for_label(b.label, page_idx)
+            content_items.append((b.bbox[1], bbox_t, text))
         elif b.label in SKIP_LABELS:
             content_items.append((b.bbox[1], bbox_t, f"% [skip {b.label} page {page_idx}]"))
 
@@ -183,6 +188,7 @@ def build_tex(segments: list[str], stem: str) -> str:
         r"\usepackage[utf8]{inputenc}",
         r"\usepackage[T1]{fontenc}",
         r"\usepackage{amsmath,amssymb,amsfonts}",
+        r"\usepackage{graphicx}",
         r"\usepackage{enumitem}",
         r"",
         r"\begin{document}",
@@ -280,12 +286,19 @@ def main(pdf_path: str, out_path: str | None = None):
 
         print(f"    {len(formula_bboxes)} block formula(s), {len(rec.text_lines)} text line(s)")
 
+        image_embeds = process_page_images(
+            image, layout.bboxes, clean_stem, page_idx, output_dir,
+        )
+        if image_embeds:
+            print(f"    {len(image_embeds)} image region(s) embedded")
+
         content = assemble_page(
             layout.bboxes,
             rec.text_lines,
             block_formula_latex,
             page_idx,
             image.size[0],
+            image_embeds=image_embeds,
         )
         pages_content.append(content)
         raw_lines = [line.text.strip() for line in rec.text_lines if line.text.strip()]

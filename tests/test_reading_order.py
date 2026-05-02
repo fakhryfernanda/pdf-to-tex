@@ -1,6 +1,6 @@
 import pytest
 
-from reading_order import (
+from pdf_to_latex.reading_order import (
     assign_to_column,
     detect_columns,
     is_full_width,

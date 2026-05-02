@@ -1,4 +1,4 @@
-from cross_page import detect_dangling_line, merge_across_pages
+from pdf_to_latex.cross_page import detect_dangling_line, merge_across_pages
 
 
 class TestDetectDanglingLine:

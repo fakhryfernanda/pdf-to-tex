@@ -1,4 +1,4 @@
-from post_process import (
+from pdf_to_latex.post_process import (
     _segment_class,
     _is_garbage,
     remove_footers,

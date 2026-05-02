@@ -9,7 +9,8 @@ Pipeline phases:
   2. Detection — DetectionPredictor on page batches → text line bboxes
   3. Recognition — RecognitionPredictor on page batches → OCR text with math
   4. Cross-page — merge dangling sentences across page breaks
-  5. Assembly — build .tex document with proper preamble
+  5. Post-process — fix structure (code or OpenCode-assisted): line join, enumerate, sections, MC grouping
+  6. Assembly — build .tex document with proper preamble
 
 Required env vars:
   RECOGNITION_BATCH_SIZE=4     (default: 4)  — text lines per GPU batch
@@ -17,7 +18,7 @@ Required env vars:
   POST_PROCESS_MODE=code|null  (default: code) — post-processing mode (code/hybrid/llm)
 
 Usage:
-  RECOGNITION_BATCH_SIZE=4 uv run python pdf_to_tex.py raw/soal.pdf
+  RECOGNITION_BATCH_SIZE=4 uv run python -m pdf_to_latex.pdf_to_tex raw/soal.pdf
 
 Known limitations:
   - Table recognition out of scope (placeholder only)
@@ -42,7 +43,7 @@ from surya.foundation import FoundationPredictor
 from surya.layout import LayoutPredictor
 from surya.recognition import RecognitionPredictor
 
-from pipeline_helpers import (
+from pdf_to_latex.pipeline_helpers import (
     PLACEHOLDER_LABELS,
     SKIP_LABELS,
     extract_detection_bboxes,
@@ -52,11 +53,11 @@ from pipeline_helpers import (
     save_phase_json,
     should_rerun_low_confidence,
 )
-from reading_order import sort_by_reading_order
-from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
-from cross_page import merge_across_pages
-from post_process import post_process
-from opencode_post import get_post_process_mode, post_process_opencode
+from pdf_to_latex.reading_order import sort_by_reading_order
+from pdf_to_latex.tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode
+from pdf_to_latex.cross_page import merge_across_pages
+from pdf_to_latex.post_process import post_process
+from pdf_to_latex.opencode_post import get_post_process_mode, post_process_opencode
 
 DPI = 220
 BLOCK_FORMULA_LABELS = {"Formula"}
@@ -197,9 +198,9 @@ def main(pdf_path: str, out_path: str | None = None):
     pdf_path = Path(pdf_path)
     stem = pdf_path.stem
     clean_stem = stem.removeprefix("raw-")
-    out_path = Path(out_path) if out_path else Path("output") / (clean_stem + ".tex")
     output_dir = Path("output") / clean_stem
     output_dir.mkdir(parents=True, exist_ok=True)
+    out_path = Path(out_path) if out_path else output_dir / (clean_stem + ".tex")
 
     import torch
 

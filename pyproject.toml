@@ -1,0 +1,17 @@
+[project]
+name = "pdf_to_latex"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pix2tex[gui]>=0.1.4",
+    "pymupdf>=1.27.2.3",
+    "surya-ocr==0.16.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
+]

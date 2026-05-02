@@ -1,4 +1,4 @@
-from tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode, strip_surya_tags
+from pdf_to_latex.tag_parser import convert_surya_tags_to_latex, escape_latex_outside_math, normalize_unicode, strip_surya_tags
 
 
 class TestStripSuryaTags:

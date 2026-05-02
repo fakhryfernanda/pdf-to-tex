@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from opencode_post import get_post_process_mode
+from pdf_to_latex.opencode_post import get_post_process_mode
 
 
 class TestGetPostProcessMode:
@@ -25,13 +25,13 @@ class TestGetPostProcessMode:
 
 class TestPostProcessOpencode:
     def test_code_mode_fallback(self):
-        from opencode_post import post_process_opencode
+        from pdf_to_latex.opencode_post import post_process_opencode
 
         result = post_process_opencode("test\n\ntext", mode="code")
         assert "test text" in result
 
     def test_hybrid_mode_runs_and_cleans_up(self):
-        from opencode_post import post_process_opencode
+        from pdf_to_latex.opencode_post import post_process_opencode
 
         result = post_process_opencode("intro\n\n1. Soal\n\nlanjutan\n\n2. Soal kedua", mode="hybrid")
         assert "\\begin{enumerate}" in result
@@ -39,7 +39,7 @@ class TestPostProcessOpencode:
         assert "\\item" in result
 
     def test_llm_mode_runs(self):
-        from opencode_post import post_process_opencode
+        from pdf_to_latex.opencode_post import post_process_opencode
 
         result = post_process_opencode("1. Tes\n\n2. Tes dua", mode="llm")
         assert "\\begin{enumerate}" in result or "1." in result

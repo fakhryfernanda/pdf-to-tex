@@ -4,7 +4,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from post_process import post_process
+from pdf_to_latex.post_process import post_process
 
 
 OPENCODE_TIMEOUT = 120

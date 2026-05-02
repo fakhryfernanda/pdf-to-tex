@@ -978,6 +978,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "pix2tex", extra = ["gui"] },
     { name = "pymupdf" },
+    { name = "python-dotenv" },
     { name = "surya-ocr" },
 ]
 
@@ -991,6 +992,7 @@ dev = [
 requires-dist = [
     { name = "pix2tex", extras = ["gui"], specifier = ">=0.1.4" },
     { name = "pymupdf", specifier = ">=1.27.2.3" },
+    { name = "python-dotenv", specifier = ">=1.1.0" },
     { name = "surya-ocr", specifier = "==0.16.0" },
 ]
 

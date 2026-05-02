@@ -18,7 +18,7 @@ Required env vars:
   POST_PROCESS_MODE=code|null  (default: code) — post-processing mode (code/hybrid/llm)
 
 Usage:
-  RECOGNITION_BATCH_SIZE=4 uv run python -m pdf_to_latex.pdf_to_tex raw/soal.pdf
+  uv run python -m pdf_to_latex.pdf_to_tex raw/soal.pdf
 
 Known limitations:
   - Table recognition out of scope (placeholder only)
@@ -32,7 +32,12 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()
 os.environ.setdefault("RECOGNITION_BATCH_SIZE", "4")
+os.environ.setdefault("RECOGNITION_PAGE_BATCH", "4")
+os.environ.setdefault("POST_PROCESS_MODE", "code")
 
 import fitz
 from PIL import Image

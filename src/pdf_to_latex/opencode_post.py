@@ -10,7 +10,7 @@ from pdf_to_latex.post_process import post_process
 OPENCODE_TIMEOUT = 120
 OPENCODE_RETRIES = 1
 
-PROMPT = """Edit this LaTeX file to fix its document structure. Follow these rules:
+PROMPT_BASE = """Edit this LaTeX file to fix its document structure. Follow these rules:
 
 1. JOIN BROKEN SENTENCES — paragraphs split across multiple lines should be merged into single paragraphs.
 2. ENUMERATE — wrap ALL numbered items (1. 2. 3.) in a SINGLE \\begin{enumerate}...\\end{enumerate} block.
@@ -24,16 +24,37 @@ PROMPT = """Edit this LaTeX file to fix its document structure. Follow these rul
 """
 
 
+def get_template_path() -> Path | None:
+    path = os.environ.get("POST_PROCESS_TEMPLATE")
+    if path:
+        return Path(path)
+    default = Path(__file__).resolve().parent.parent.parent / "templates" / "default.md"
+    return default if default.exists() else None
+
+
+def load_template(path: Path | None = None) -> str | None:
+    template_path = path or get_template_path()
+    if template_path is None or not template_path.exists():
+        return None
+    return template_path.read_text(encoding="utf-8")
+
+
+def _build_prompt(template_content: str | None = None) -> str:
+    if not template_content:
+        return PROMPT_BASE
+    return PROMPT_BASE + f"\n\nReference template (follow this format):\n{template_content}"
+
+
 def get_post_process_mode() -> str:
     return os.environ.get("POST_PROCESS_MODE", "code")
 
 
-def _run_opencode_once(tmp_path: str) -> bool:
+def _run_opencode_once(tmp_path: str, prompt: str) -> bool:
     cmd = [
         "opencode", "run",
         "-f", tmp_path,
         "--dangerously-skip-permissions",
-        PROMPT,
+        prompt,
     ]
     subprocess.run(cmd, capture_output=True, text=True, timeout=OPENCODE_TIMEOUT)
     return True
@@ -42,6 +63,9 @@ def _run_opencode_once(tmp_path: str) -> bool:
 def post_process_opencode(text: str, mode: str = "hybrid") -> str:
     if mode == "code":
         return post_process(text)
+
+    template_content = load_template()
+    prompt = _build_prompt(template_content)
 
     if mode == "hybrid":
         preprocessed = post_process(text)
@@ -60,7 +84,7 @@ def post_process_opencode(text: str, mode: str = "hybrid") -> str:
             if attempt > 0:
                 print(f"    OpenCode retry {attempt + 1}/{OPENCODE_RETRIES}...")
 
-            _run_opencode_once(tmp_path)
+            _run_opencode_once(tmp_path, prompt)
             result = Path(tmp_path).read_text(encoding="utf-8")
             return result
 

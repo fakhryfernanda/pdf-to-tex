@@ -1,99 +1,70 @@
-# LaTeX Template Guide — SNBT Math Worksheet Format
+# LaTeX Post-Processing Template Guide
 
-## 1. Structure Overview
+Format referensi untuk output body LaTeX (tanpa preamble). Hanya konten di dalam `\begin{document}`...`\end{document}`.
 
-Preamble uses: `inputenc`, `fontenc`, `amsmath`, `amssymb`, `geometry` (2.5cm margins), `enumitem`, `array`, `tabularx`, `colortbl`, `xcolor`, `tcolorbox`, `graphicx`, `tikz`, `pgfplots`. Define colors: `revieworange` (RGB 255,230,200), `tablegrey` (RGB 220,220,220).
-
-```latex
-\documentclass[12pt,a4paper]{article}
-% [packages as above]
-\definecolor{revieworange}{RGB}{255,230,200}
-\definecolor{tablegrey}{RGB}{220,220,220}
-\begin{document}
-\noindent\textbf{SNBT | Penalaran Matematika | Latihan Soal Mirip Tahun 2025}
-\vspace{0.5em}
-\noindent\textit{Pembahasan oleh [Nama] ([Instansi])}
-\vspace{1em}
-% body
-\end{document}
-```
-
-## 2. Section Handling
-
-Use `\section*{}` only for `Soal` and `Pembahasan` headings. Context paragraphs (e.g. "Informasi berikut...") use `\noindent\textit{}` followed by `\medskip`. Sub-topic headings inside `Pembahasan` use `\noindent\textbf{}` + `\medskip`.
+## 1. Section Handling
 
 ```latex
 \section*{Soal}
-\noindent\textit{Informasi berikut digunakan untuk menjawab soal nomor 1--4.}
-\medskip
-\noindent [context paragraph]
+% content
 
 \section*{Pembahasan}
-\noindent\textbf{Soal Nomor 1--4: Barisan Geometri}
-\medskip
+% content
 ```
 
-## 3. Enumerate Format
+Hanya buat section jika keyword `PEMBAHASAN`, `PENYELESAIAN`, atau `KUNCI JAWABAN` terdeteksi. Jika hanya satu bagian, jangan buat section sama sekali.
 
-Question list: `\begin{enumerate}`. Subsequent groups use `[resume]`. Each item preceded by `% Nomor X` comment.
+## 2. Enumerate Format
 
 ```latex
 \begin{enumerate}
 % Nomor 1
-\item [question text]
+\item Teks soal
+% Nomor 2
+\item Teks soal
 \end{enumerate}
+```
 
+Setiap `\item` didahului `% Nomor X`. Jika ada lanjutan setelah section, gunakan `[resume]`.
+
+```latex
 \begin{enumerate}[resume]
 % Nomor 5
-\item [question text]
+\item Teks soal
 \end{enumerate}
 ```
 
-## 4. Multiple Choice
-
-Nested enumerate with `[label=\Alph*.]` immediately after question text.
+## 3. Multiple Choice
 
 ```latex
-\item [question text]
+\item Teks soal
 \begin{enumerate}[label=\Alph*.]
-\item option text
-\item option text
+\item Opsi A
+\item Opsi B
+\item Opsi C
+\item Opsi D
 \end{enumerate}
 ```
 
-## 5. Image Embedding
+## 4. Image / Diagram
 
 ```latex
-\begin{center}
-\includegraphics[width=0.6\textwidth]{images/filename.png}
-\end{center}
+\par\noindent\includegraphics[width=\textwidth]{images/fig_page1_0.png}\par
 ```
 
-## 6. Table Placeholder
-
-When table cannot be parsed, insert:
+## 5. Table Placeholder
 
 ```latex
-\noindent\textit{[Tabel halaman X — tidak dapat diproses]}
+\par\noindent\text{[Tabel halaman X -- manual entry needed]}\par
 ```
 
-Recognized tables use `tabular` with `\rowcolor{tablegrey}` header row, `\renewcommand{\arraystretch}{1.5}`, `\setlength{\tabcolsep}{10pt}`, wrapped in `\begin{center}`.
+## 6. Math Preservation
 
-## 7. Math Preservation
+Jangan ubah apapun di dalam `$...$` atau `\[...\]`. Copy verbatim.
 
-Never alter content inside `$...$`, `\(...\)`, `\[...\]`, or `align*` environments. Copy verbatim.
+## 7. Garbage Removal
 
-```latex
-% Input:  V_n = 2^{8(n-1)}
-% Output: $V_n = 2^{8(n-1)}$   <- unchanged
-```
-
-## 8. Garbage Rules
-
-Strip the following patterns before processing:
-
-- Footer/header lines matching: `^\s*(halaman|page)\s*\d+\s*$` (case-insensitive)
-- Watermarks: `^(By|Oleh|©|@)\s+\S+`
-- Stray standalone digits on a line: `^\d+$`
-- Repeated dashes/underscores used as dividers: `^[-_]{3,}$`
-- Scan artifacts: lines with only non-alphanumeric chars: `^[^a-zA-Z0-9\s]{3,}$`
+Hapus baris yang cocok dengan pola berikut:
+- `By Ruangguru`, `SMA ... | 2025-2026 | N`
+- Stray standalone digits
+- Page header/footer: halaman, page, etc.

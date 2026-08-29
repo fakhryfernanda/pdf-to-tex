@@ -212,6 +212,7 @@ def main(pdf_path: str, out_path: str | None = None):
     output_dir = Path("output") / clean_stem
     output_dir.mkdir(parents=True, exist_ok=True)
     out_path = Path(out_path) if out_path else output_dir / (clean_stem + ".tex")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
 
     import torch
 

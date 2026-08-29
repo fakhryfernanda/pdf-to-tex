@@ -7,20 +7,20 @@ from pathlib import Path
 from pdf_to_latex.post_process import post_process
 
 
-OPENCODE_TIMEOUT = 120
+OPENCODE_TIMEOUT = 300
 OPENCODE_RETRIES = 1
 
-PROMPT_BASE = """Edit this LaTeX file to fix its document structure. Follow these rules:
+PROMPT_BASE = """Edit this LaTeX file. Output must be ONLY body content (no preamble, no \\documentclass, no \\begin/end{{document}}). Follow these rules exactly — do not ask questions, do not explain:
 
-1. JOIN BROKEN SENTENCES — paragraphs split across multiple lines should be merged into single paragraphs.
-2. ENUMERATE — wrap ALL numbered items (1. 2. 3.) in a SINGLE \\begin{enumerate}...\\end{enumerate} block.
+1. JOIN BROKEN SENTENCES — merge split paragraphs into single paragraphs.
+2. ENUMERATE — wrap numbered items (1. 2. 3.) inside \\begin{enumerate}...\\end{enumerate}.
 3. COMMENTS — add % Nomor X above each \\item.
-4. MC OPTIONS — multiple-choice options (A. B. C. D.) should use \\item[A.] \\item[B.] format inside a nested \\begin{enumerate} (keep original A/B/C/D labels).
-5. SECTIONS — if you see PEMBAHASAN, PENYELESAIAN, or KUNCI JAWABAN headers, wrap accordingly with \\section*{{Soal}} and \\section*{{Pembahasan}} (only if >=2 sections).
-6. GARBAGE — remove stray fragments like "By Ruangguru", "SMA MARSUDIRINI BEKASI | 2025-2026 | N".
-7. MATH — do NOT modify ANY math expressions inside $...$ or \\[...\\].
-8. PREAMBLE — do NOT add \\documentclass, \\usepackage, \\begin/end{{document}} — only the body content.
-9. EXPLANATIONS — do NOT explain what you did. Just edit the file directly.
+4. MC OPTIONS — multiple-choice (A. B. C. D.) use nested \\begin{enumerate}[label=\\Alph*.].
+5. SECTIONS — if PEMBAHASAN or PENYELESAIAN or KUNCI JAWABAN headers found, wrap with \\section*{{Soal}} and \\section*{{Pembahasan}} (only if >=2 sections).
+6. GARBAGE — remove "By Ruangguru", "SMA ... | 2025-2026 | N", stray digits, page headers/footers.
+7. MATH — do NOT modify anything inside $...$ or \\[...\\].
+8. IMAGES — keep existing \\includegraphics and \\par\\noindent wrappers unchanged.
+9. TABLES — keep existing \\text{{[Tabel...]}} placeholders unchanged.
 """
 
 
